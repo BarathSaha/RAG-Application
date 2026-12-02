@@ -2,6 +2,3 @@ ollama
 chromadb
 pymupdf
 flask
-pytesseract
-Pillow
-easyocr

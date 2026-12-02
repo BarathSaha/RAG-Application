@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
+import shutil
 import sys
 from pathlib import Path
 from typing import Optional
@@ -19,8 +21,6 @@ import ollama
 import chromadb
 
 # OCR support - try EasyOCR first (pure Python), then Tesseract as fallback
-import os
-
 _ocr_engine = None  # will be set below
 
 # Try EasyOCR (no system binary needed - pure Python via PyTorch)
@@ -97,8 +97,17 @@ def _ocr_page(page: fitz.Page, page_num: int, pdf_name: str) -> str:
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-DATA_DIR        = Path("data")
-CHROMA_DIR      = Path("chroma_db")
+# Serverless hosts (Vercel) only allow writes under /tmp, so keep the vector
+# store there and seed it from the bundled index on cold start.
+IS_VERCEL       = bool(os.environ.get("VERCEL"))
+BUNDLED_CHROMA_DIR = Path(__file__).resolve().parent / "chroma_db"
+DATA_DIR        = Path(os.environ.get("RAG_DATA_DIR", "data"))
+CHROMA_DIR      = Path(
+    os.environ.get(
+        "RAG_CHROMA_DIR",
+        "/tmp/chroma_db" if IS_VERCEL else "chroma_db",
+    )
+)
 COLLECTION_NAME = "my_documents"
 EMBED_MODEL     = "nomic-embed-text"
 GEN_MODEL       = "qwen3:4b"
@@ -318,8 +327,24 @@ def embed_text(text: str) -> list[float]:
 # 5. Vector store — index and retrieve
 # ---------------------------------------------------------------------------
 
+def _seed_chroma_dir() -> None:
+    """Copy the repo-bundled index into a writable location (e.g. /tmp on Vercel)."""
+    if CHROMA_DIR.resolve() == BUNDLED_CHROMA_DIR.resolve():
+        return
+    try:
+        if CHROMA_DIR.exists() and any(CHROMA_DIR.iterdir()):
+            return
+        if BUNDLED_CHROMA_DIR.exists():
+            CHROMA_DIR.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(BUNDLED_CHROMA_DIR, CHROMA_DIR)
+            print(f"[info] Seeded ChromaDB from bundled index into {CHROMA_DIR}")
+    except Exception as exc:
+        print(f"[warn] Could not seed ChromaDB into {CHROMA_DIR}: {exc}")
+
+
 def get_collection() -> chromadb.Collection:
     """Open (or create) the persistent ChromaDB collection."""
+    _seed_chroma_dir()
     client = chromadb.PersistentClient(path=str(CHROMA_DIR))
     return client.get_or_create_collection(name=COLLECTION_NAME)
 
