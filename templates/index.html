@@ -1,0 +1,2732 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIVY AI — Document Q&A</title>
+  <meta name="description" content="Ask questions about your local documents using Ollama and ChromaDB. Private, local, and secure." />
+  <link rel="icon" href="{{ url_for('static', filename='logo.png') }}" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:        #080a18;
+      --bg-surface:     #0b0e20;
+      --bg-elevated:    #12152b;
+      --bg-card:        rgba(129, 124, 246, 0.055);
+      --bg-card-solid:  #10132a;
+      --bg-glass:       rgba(9, 11, 26, 0.78);
+      --bg-input:       rgba(12, 14, 30, 0.85);
+      --bg-pill:        rgba(129, 124, 246, 0.07);
+      --border:         rgba(130, 138, 190, 0.15);
+      --border-soft:    rgba(130, 138, 190, 0.10);
+      --border-active:  rgba(139, 92, 246, 0.45);
+      --text-primary:   #eef1fb;
+      --text-secondary: #9aa4c8;
+      --text-muted:     #626b8f;
+      --violet:         #8b5cf6;
+      --violet-strong:  #7c3aed;
+      --violet-deep:    #5b21b6;
+      --purple-subtle:  rgba(139, 92, 246, 0.13);
+      --lime:           #bef264;
+      --lime-strong:    #a3e635;
+      --lime-subtle:    rgba(190, 242, 100, 0.10);
+      --green:          #4ade80;
+      --green-subtle:   rgba(74, 222, 128, 0.10);
+      --orange:         #fb923c;
+      --orange-subtle:  rgba(251, 146, 60, 0.12);
+      --red:            #f87171;
+      --red-subtle:     rgba(248, 113, 113, 0.12);
+      --pink:           #f472b6;
+      --pink-subtle:    rgba(244, 114, 182, 0.12);
+      --teal:           #2dd4bf;
+      --teal-subtle:    rgba(45, 212, 191, 0.10);
+      --gradient-brand: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      --gradient-tile:  linear-gradient(135deg, #7c3aed, #5b21b6);
+      --gradient-text:  linear-gradient(92deg, #a78bfa 10%, #c4b5fd 45%, #bef264 95%);
+      --gradient-hero:  radial-gradient(circle at 50% 40%, rgba(124, 58, 237, 0.28) 0%, rgba(124, 58, 237, 0.10) 40%, transparent 70%);
+      --gradient-mesh:  radial-gradient(ellipse at 15% 0%, rgba(124, 58, 237, 0.12) 0%, transparent 55%),
+                        radial-gradient(ellipse at 85% 100%, rgba(109, 40, 217, 0.10) 0%, transparent 55%),
+                        radial-gradient(ellipse at 50% 50%, rgba(139, 92, 246, 0.04) 0%, transparent 60%);
+      --shadow-sm:      0 1px 3px rgba(0,0,0,0.35);
+      --shadow-md:      0 4px 18px rgba(0,0,0,0.40);
+      --shadow-glow:    0 0 24px rgba(139, 92, 246, 0.16);
+      --glow-lime:      0 0 18px rgba(190, 242, 100, 0.30);
+      --blur:           blur(18px);
+      --radius:         14px;
+      --radius-sm:      10px;
+      --radius-lg:      18px;
+      --radius-xl:      26px;
+      --transition:     all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-fast:all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+      --user-bubble:    linear-gradient(135deg, #7c3aed, #6d28d9);
+      --topbar-h:       64px;
+      --sidebar-w:      208px;
+      --panel-w:        380px;
+    }
+
+    [data-theme="light"] {
+      --bg-base:        #f4f5fb;
+      --bg-surface:     #ffffff;
+      --bg-elevated:    #ffffff;
+      --bg-card:        rgba(124, 58, 237, 0.05);
+      --bg-card-solid:  #ffffff;
+      --bg-glass:       rgba(255, 255, 255, 0.82);
+      --bg-input:       rgba(255, 255, 255, 0.92);
+      --bg-pill:        rgba(124, 58, 237, 0.06);
+      --border:         rgba(100, 105, 150, 0.16);
+      --border-soft:    rgba(100, 105, 150, 0.10);
+      --border-active:  rgba(124, 58, 237, 0.45);
+      --text-primary:   #1c2140;
+      --text-secondary: #565d80;
+      --text-muted:     #8b91ad;
+      --purple-subtle:  rgba(124, 58, 237, 0.09);
+      --lime-subtle:    rgba(101, 163, 13, 0.10);
+      --green-subtle:   rgba(22, 163, 74, 0.10);
+      --gradient-text:  linear-gradient(92deg, #7c3aed 10%, #9333ea 45%, #65a30d 95%);
+      --gradient-hero:  radial-gradient(circle at 50% 40%, rgba(124, 58, 237, 0.14) 0%, transparent 70%);
+      --gradient-mesh:  radial-gradient(ellipse at 15% 0%, rgba(124, 58, 237, 0.07) 0%, transparent 55%),
+                        radial-gradient(ellipse at 85% 100%, rgba(109, 40, 217, 0.06) 0%, transparent 55%);
+      --shadow-sm:      0 1px 3px rgba(30, 30, 60, 0.08);
+      --shadow-md:      0 4px 18px rgba(30, 30, 60, 0.10);
+      --shadow-glow:    0 0 24px rgba(124, 58, 237, 0.10);
+      --glow-lime:      0 0 14px rgba(163, 230, 53, 0.30);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.6;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font-family: 'Inter', sans-serif; }
+    svg { display: block; }
+
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      background: var(--gradient-mesh);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      animation: orb-float 22s ease-in-out infinite;
+    }
+    .bg-orb.orb1 {
+      width: 420px; height: 420px;
+      background: rgba(124, 58, 237, 0.20);
+      top: -140px; right: 12%;
+    }
+    .bg-orb.orb2 {
+      width: 360px; height: 360px;
+      background: rgba(109, 40, 217, 0.16);
+      bottom: -120px; left: 8%;
+      animation-delay: -8s;
+      animation-duration: 26s;
+    }
+    [data-theme="light"] .bg-orb { opacity: 0.22; }
+
+    @keyframes orb-float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33%      { transform: translate(26px, -34px) scale(1.05); }
+      66%      { transform: translate(-18px, 18px) scale(0.96); }
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ================================================================
+       TOP BAR
+       ================================================================ */
+    .topbar {
+      height: var(--topbar-h);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 20px;
+      background: var(--bg-glass);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 34px; height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 10px rgba(190, 242, 100, 0.45));
+    }
+    .brand-logo svg { width: 26px; height: 26px; }
+
+    .brand-name {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      white-space: nowrap;
+    }
+    .brand-name .ai { color: var(--violet); }
+    [data-theme="light"] .brand-name .ai { color: var(--violet-strong); }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      padding-left: 14px;
+      border-left: 1px solid var(--border);
+      align-self: center;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .icon-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+    .icon-btn svg { width: 17px; height: 17px; }
+    .icon-btn:hover {
+      border-color: var(--border-active);
+      color: var(--violet);
+      background: var(--purple-subtle);
+      transform: rotate(15deg);
+    }
+    .icon-btn.plain:hover { transform: none; }
+
+    .header-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 22px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      transition: var(--transition);
+    }
+    button.header-pill { cursor: pointer; }
+    button.header-pill:hover { border-color: var(--border-active); box-shadow: var(--shadow-glow); }
+    .header-pill .chev { width: 14px; height: 14px; color: var(--text-muted); }
+
+    .header-pill.ollama {
+      gap: 10px;
+      padding: 7px 16px;
+    }
+    .header-pill.ollama .pill-icon { width: 15px; height: 15px; color: var(--text-secondary); }
+    .header-pill.ollama .sep { color: var(--text-muted); font-weight: 400; }
+    .header-pill.ollama .state { font-weight: 600; }
+
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--text-muted);
+      transition: var(--transition);
+    }
+    .dot.ok {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.6);
+      animation: pulse-soft 2.2s infinite;
+    }
+    .dot.warn {
+      background: var(--orange);
+      box-shadow: 0 0 8px rgba(251, 146, 60, 0.5);
+      animation: pulse-soft 1s infinite;
+    }
+    .dot.err { background: var(--red); }
+    .dot.lime {
+      background: var(--lime);
+      box-shadow: 0 0 8px rgba(190, 242, 100, 0.6);
+      animation: pulse-soft 2.2s infinite;
+    }
+
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.55; transform: scale(1.25); }
+    }
+
+    .state-ok  { color: var(--green); }
+    .state-warn{ color: var(--orange); }
+    .state-err { color: var(--red); }
+
+    .header-model {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      border-left: 1px solid var(--border);
+      min-width: 0;
+    }
+    .header-model .hm-icon {
+      width: 30px; height: 30px;
+      border-radius: var(--radius-sm);
+      background: var(--purple-subtle);
+      color: var(--violet);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .header-model .hm-icon svg { width: 16px; height: 16px; }
+    .header-model .hm-text { min-width: 0; }
+    .header-model .hm-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 160px;
+    }
+    .header-model .hm-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .hamburger { display: none; }
+
+    /* ================================================================
+       BODY LAYOUT
+       ================================================================ */
+    .app-body {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ================================================================
+       SIDEBAR
+       ================================================================ */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--bg-glass);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 12px 20px;
+      gap: 6px;
+      z-index: 15;
+    }
+
+    .side-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: left;
+    }
+    .side-item svg { width: 19px; height: 19px; flex-shrink: 0; }
+    .side-item:hover {
+      color: var(--text-primary);
+      background: var(--bg-card);
+    }
+    .side-item.active {
+      color: var(--text-primary);
+      background: linear-gradient(90deg, rgba(124, 58, 237, 0.30) 0%, rgba(124, 58, 237, 0.10) 100%);
+      box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.22);
+    }
+    .side-item.active::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 24px;
+      background: var(--lime);
+      border-radius: 0 3px 3px 0;
+      box-shadow: 0 0 10px rgba(190, 242, 100, 0.6);
+    }
+
+    .side-spacer { flex: 1; }
+
+    .side-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 14px 14px 0;
+      border-top: 1px solid var(--border-soft);
+    }
+    .side-brand .brand-logo { width: 26px; height: 26px; }
+    .side-brand .brand-logo svg { width: 20px; height: 20px; }
+    .side-brand .sb-name {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .side-brand .sb-name .ai { color: var(--violet); }
+    .side-brand .sb-tag {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 5, 14, 0.6);
+      backdrop-filter: blur(3px);
+      z-index: 18;
+    }
+
+    /* ================================================================
+       WORKSPACE (center)
+       ================================================================ */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .main-view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .main-view.active { display: flex; }
+
+    .chat-view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+    .chat-view.active { display: flex; }
+
+    .deco-waves {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 280px;
+      opacity: 0.28;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ---- Messages area ---- */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      scroll-behavior: smooth;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ---- Welcome screen ---- */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      text-align: center;
+      padding: 20px 16px;
+      gap: 18px;
+    }
+
+    .hero-art {
+      width: 300px;
+      max-width: 80vw;
+      margin-bottom: 6px;
+      animation: float-gentle 5s ease-in-out infinite;
+    }
+
+    @keyframes float-gentle {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-9px); }
+    }
+
+    .welcome h2 {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      line-height: 1.3;
+      color: var(--text-primary);
+    }
+    .welcome h2 .grad {
+      background: var(--gradient-text);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .welcome-desc {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      max-width: 460px;
+      line-height: 1.75;
+    }
+
+    .welcome-bot {
+      width: 76px;
+      height: 76px;
+      border-radius: var(--radius-xl);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      animation: float-gentle 4s ease-in-out infinite;
+      position: relative;
+      overflow: hidden;
+    }
+    .welcome-bot.rag {
+      background: var(--gradient-brand);
+      box-shadow: var(--shadow-glow), 0 8px 32px rgba(124, 58, 237, 0.25);
+    }
+    .welcome-bot.common {
+      background: linear-gradient(135deg, #0d9488, #0f766e);
+      box-shadow: 0 8px 32px rgba(45, 212, 191, 0.18);
+    }
+    .welcome-bot::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.22), transparent 60%);
+      border-radius: inherit;
+    }
+
+    /* ---- Feature panel ---- */
+    .feature-panel {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 8px;
+      max-width: 780px;
+      width: 100%;
+      backdrop-filter: var(--blur);
+    }
+    .feature-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 18px;
+      text-align: left;
+      min-width: 0;
+    }
+    .feature-cell + .feature-cell { border-left: 1px solid var(--border-soft); }
+    .feature-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: var(--gradient-tile);
+      color: #e6dcff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-glow);
+    }
+    .feature-icon svg { width: 18px; height: 18px; }
+    .feature-icon.lime {
+      background: linear-gradient(135deg, rgba(190, 242, 100, 0.16), rgba(190, 242, 100, 0.05));
+      color: var(--lime);
+      box-shadow: none;
+    }
+    .feature-text { min-width: 0; }
+    .feature-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .feature-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ---- Suggestions ---- */
+    .suggest-block {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .suggest-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .suggest-title svg {
+      width: 16px; height: 16px;
+      color: var(--lime);
+      filter: drop-shadow(0 0 6px rgba(190, 242, 100, 0.5));
+    }
+    .suggest-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+    }
+    .suggestion {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: 'Inter', sans-serif;
+      text-align: left;
+      min-width: 0;
+    }
+    .suggestion .s-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .suggestion .s-arrow {
+      width: 15px; height: 15px;
+      color: var(--lime);
+      flex-shrink: 0;
+      transition: var(--transition-fast);
+    }
+    .suggestion:hover {
+      background: var(--purple-subtle);
+      border-color: var(--border-active);
+      color: var(--text-primary);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md), var(--shadow-glow);
+    }
+    .suggestion:hover .s-arrow { transform: translateX(3px); }
+    .suggestion.teal:hover {
+      background: var(--teal-subtle);
+      border-color: rgba(45, 212, 191, 0.4);
+      box-shadow: var(--shadow-md), 0 0 20px rgba(45, 212, 191, 0.12);
+    }
+    .suggestion.teal .s-arrow { color: var(--teal); }
+
+    .welcome-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 4px;
+      max-width: 620px;
+    }
+    .welcome-chips .suggestion { flex: 0 1 auto; }
+
+    /* ---- Message bubbles ---- */
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 75%;
+      animation: msg-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      z-index: 1;
+    }
+    @keyframes msg-in {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .message.user    { align-self: flex-end; align-items: flex-end; }
+    .message.assistant { align-self: flex-start; align-items: flex-start; }
+
+    .message-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .message.user .message-header { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .avatar.user {
+      background: var(--user-bubble);
+      color: white;
+      box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
+    }
+    .avatar.assistant {
+      background: var(--gradient-brand);
+      color: white;
+      box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+    }
+    .avatar.assistant-common {
+      background: linear-gradient(135deg, #0d9488, #0f766e);
+      color: white;
+      box-shadow: 0 2px 8px rgba(45, 212, 191, 0.3);
+    }
+
+    .sender-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .bubble {
+      padding: 14px 18px;
+      border-radius: var(--radius-lg);
+      font-size: 14px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .message.user .bubble {
+      background: var(--user-bubble);
+      color: white;
+      border-bottom-right-radius: 6px;
+      box-shadow: 0 4px 16px rgba(124, 58, 237, 0.28);
+    }
+    .message.assistant .bubble {
+      background: var(--bg-card);
+      backdrop-filter: var(--blur);
+      color: var(--text-primary);
+      border-bottom-left-radius: 6px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .sources {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .source-tag {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      background: var(--purple-subtle);
+      border: 1px solid rgba(139, 92, 246, 0.18);
+      border-radius: 20px;
+      font-size: 11px;
+      color: #b7a4f5;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    [data-theme="light"] .source-tag { color: var(--violet-strong); }
+    .source-tag:hover { background: rgba(139, 92, 246, 0.22); }
+    .source-tag .src-icon { font-size: 12px; }
+
+    .typing-bubble {
+      background: var(--bg-card);
+      backdrop-filter: var(--blur);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      border-bottom-left-radius: 6px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: var(--shadow-sm);
+    }
+    .typing-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--violet);
+      animation: typing-bounce 1.4s ease-in-out infinite;
+    }
+    .typing-dot.teal { background: var(--teal); }
+    .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes typing-bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30%            { transform: translateY(-8px); opacity: 1; }
+    }
+
+    /* ---- Input bar ---- */
+    .input-bar {
+      padding: 14px 48px 20px;
+      position: relative;
+      z-index: 2;
+    }
+    .input-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      background: var(--bg-input);
+      border: 1px solid rgba(139, 92, 246, 0.30);
+      border-radius: 22px;
+      padding: 10px 12px 10px 20px;
+      box-shadow: var(--shadow-glow), var(--shadow-md);
+      transition: var(--transition);
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .input-wrap:focus-within {
+      border-color: rgba(139, 92, 246, 0.65);
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12), var(--shadow-glow), var(--shadow-md);
+    }
+
+    .attach-btn {
+      width: 36px; height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: var(--transition);
+      flex-shrink: 0;
+      margin-bottom: 2px;
+    }
+    .attach-btn svg { width: 19px; height: 19px; }
+    .attach-btn:hover {
+      color: var(--violet);
+      background: var(--purple-subtle);
+    }
+
+    .question-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: var(--text-primary);
+      background: transparent;
+      min-height: 24px;
+      max-height: 140px;
+      overflow-y: auto;
+      line-height: 1.6;
+      padding: 6px 0;
+    }
+    .question-input::placeholder { color: var(--text-muted); }
+    .question-input:disabled { opacity: 0.55; }
+
+    .send-btn {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, #d3f56a, #a3e635);
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      flex-shrink: 0;
+      box-shadow: var(--glow-lime);
+    }
+    .send-btn.teal {
+      background: linear-gradient(135deg, #2dd4bf, #0d9488);
+      box-shadow: 0 0 18px rgba(45, 212, 191, 0.30);
+    }
+    .send-btn svg { width: 19px; height: 19px; color: #1a2205; position: relative; z-index: 1; }
+    .send-btn.teal svg { color: #04211d; }
+    .send-btn:hover:not(:disabled) {
+      transform: scale(1.08);
+      box-shadow: 0 0 26px rgba(190, 242, 100, 0.45);
+    }
+    .send-btn.teal:hover:not(:disabled) { box-shadow: 0 0 26px rgba(45, 212, 191, 0.45); }
+    .send-btn:active:not(:disabled) { transform: scale(0.95); }
+    .send-btn:disabled {
+      background: var(--bg-elevated);
+      box-shadow: none;
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .input-hint {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .input-hint kbd {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 7px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    /* ================================================================
+       INFO MAIN VIEWS (Documents / Knowledge / Settings)
+       ================================================================ */
+    .info-view {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px 40px;
+      position: relative;
+      z-index: 1;
+    }
+    .info-inner { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+    .info-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .info-title .it-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: var(--gradient-tile);
+      color: #e6dcff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-glow);
+    }
+    .info-title .it-icon svg { width: 19px; height: 19px; }
+    .info-title h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.4px; }
+    .info-title p { font-size: 12.5px; color: var(--text-muted); margin-top: 1px; }
+
+    .count-badge {
+      background: var(--purple-subtle);
+      color: var(--violet);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 9px;
+    }
+
+    .doc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+    }
+    .doc-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      transition: var(--transition);
+    }
+    .doc-card:hover { border-color: var(--border-active); box-shadow: var(--shadow-glow); }
+
+    .doc-icon {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+    .doc-icon.pdf { background: var(--pink-subtle); color: var(--pink); }
+    .doc-icon.txt { background: var(--green-subtle); color: var(--green); }
+    .doc-icon.small { width: 36px; height: 36px; font-size: 10px; border-radius: 10px; }
+
+    .doc-info { flex: 1; min-width: 0; }
+    .doc-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .doc-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .doc-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 9px;
+      letter-spacing: 0.3px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .doc-status.ok { background: var(--green-subtle); color: var(--green); border: 1px solid rgba(74, 222, 128, 0.22); }
+    .doc-status.wait { background: var(--orange-subtle); color: var(--orange); border: 1px solid rgba(251, 146, 60, 0.22); }
+
+    .kv-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .kv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .kv-label { font-size: 13px; color: var(--text-secondary); font-weight: 500; display: flex; align-items: center; gap: 9px; }
+    .kv-label svg { width: 16px; height: 16px; color: var(--violet); flex-shrink: 0; }
+    .kv-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      word-break: break-all;
+      text-align: right;
+    }
+    .kv-value.normal { font-family: 'Inter', sans-serif; font-size: 13px; }
+
+    .setting-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: -8px;
+      margin-top: 4px;
+    }
+
+    .theme-row { display: flex; gap: 10px; }
+    .theme-opt {
+      flex: 1;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: var(--transition);
+    }
+    .theme-opt svg { width: 16px; height: 16px; }
+    .theme-opt:hover { border-color: var(--border-active); color: var(--text-primary); }
+    .theme-opt.active {
+      background: var(--purple-subtle);
+      border-color: var(--border-active);
+      color: var(--text-primary);
+    }
+
+    .btn-reindex {
+      padding: 11px 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-reindex svg { width: 15px; height: 15px; }
+    .btn-reindex:hover {
+      background: var(--purple-subtle);
+      border-color: var(--border-active);
+      color: var(--violet);
+      box-shadow: var(--shadow-glow);
+    }
+    .btn-reindex:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-clear {
+      padding: 11px 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-clear svg { width: 15px; height: 15px; }
+    .btn-clear:hover { background: var(--red-subtle); border-color: var(--red); color: var(--red); }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-row > * { flex: 1; }
+
+    .empty-note {
+      color: var(--text-muted);
+      font-size: 12.5px;
+      padding: 14px 4px;
+    }
+
+    /* ================================================================
+       RIGHT PANEL
+       ================================================================ */
+    .right-panel {
+      width: var(--panel-w);
+      flex-shrink: 0;
+      background: var(--bg-glass);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .panel-view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+    .panel-view.active { display: flex; }
+
+    .panel-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .panel-header-icon {
+      width: 34px; height: 34px;
+      background: var(--purple-subtle);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--violet);
+      flex-shrink: 0;
+    }
+    .panel-header-icon svg { width: 17px; height: 17px; }
+    .panel-header h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.2px;
+      flex: 1;
+    }
+    .overview-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 13px;
+      border-radius: 12px;
+      letter-spacing: 0.3px;
+      background: var(--bg-pill);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .overview-badge.ok  { background: var(--green-subtle); color: var(--green); border-color: rgba(74, 222, 128, 0.25); }
+    .overview-badge.warn{ background: var(--orange-subtle); color: var(--orange); border-color: rgba(251, 146, 60, 0.25); }
+    .overview-badge.err { background: var(--red-subtle); color: var(--red); border-color: rgba(248, 113, 113, 0.25); }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .model-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: var(--transition);
+    }
+    .model-card:hover { border-color: var(--border-active); box-shadow: var(--shadow-glow); }
+    .model-tile {
+      width: 44px; height: 44px;
+      border-radius: 13px;
+      background: var(--gradient-tile);
+      color: #e6dcff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-glow);
+    }
+    .model-tile svg { width: 20px; height: 20px; }
+    .model-info { flex: 1; min-width: 0; }
+    .model-label { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .model-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .model-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .model-chevron { width: 15px; height: 15px; color: var(--text-muted); flex-shrink: 0; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-mini {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: var(--transition);
+    }
+    .stat-mini:hover { border-color: var(--border-active); }
+    .stat-tile {
+      width: 36px; height: 36px;
+      border-radius: 11px;
+      background: var(--purple-subtle);
+      color: var(--violet);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stat-tile svg { width: 17px; height: 17px; }
+    .stat-mini-number {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--text-primary);
+    }
+    .stat-mini-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .panel-section-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 4px 2px;
+      margin-top: 2px;
+    }
+    .panel-section-title .sec-icon {
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      background: var(--purple-subtle);
+      color: var(--violet);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .panel-section-title .sec-icon svg { width: 15px; height: 15px; }
+    .panel-section-title .chev { margin-left: auto; width: 15px; height: 15px; color: var(--text-muted); }
+
+    .doc-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      transition: var(--transition);
+      cursor: default;
+    }
+    .doc-item:hover { border-color: var(--border-active); box-shadow: var(--shadow-glow); }
+
+    .panel-footer { padding: 12px 16px; border-top: 1px solid var(--border); }
+    .panel-footer .btn-reindex { width: 100%; }
+
+    .privacy-card {
+      margin: 0 16px 16px;
+      padding: 14px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .privacy-card .pc-icon {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: var(--lime-subtle);
+      color: var(--lime);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .privacy-card .pc-icon svg { width: 16px; height: 16px; }
+    .privacy-card p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      flex: 1;
+    }
+    .privacy-card .dot { margin-top: 4px; }
+
+    .common-info-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .common-info-box p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      margin-bottom: 10px;
+    }
+    .common-info-box p:last-child { margin-bottom: 0; }
+    .common-info-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .common-info-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .common-info-list li span { font-size: 14px; }
+
+    /* ================================================================
+       SCROLLBAR
+       ================================================================ */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(130, 138, 190, 0.25);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(130, 138, 190, 0.4); }
+
+    /* ================================================================
+       INIT OVERLAY
+       ================================================================ */
+    #init-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 24, 0.92);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      flex-direction: column;
+      gap: 20px;
+    }
+    [data-theme="light"] #init-overlay { background: rgba(244, 245, 251, 0.92); }
+    .init-spinner {
+      width: 48px; height: 48px;
+      border: 3px solid var(--border);
+      border-top-color: var(--violet);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #init-overlay p {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    /* ================================================================
+       TOAST
+       ================================================================ */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-active);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 11px 20px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-md), var(--shadow-glow);
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      z-index: 200;
+      max-width: 90vw;
+      text-align: center;
+    }
+    #toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+
+    /* ================================================================
+       RESPONSIVE
+       ================================================================ */
+    @media (max-width: 1320px) {
+      :root { --panel-w: 340px; }
+      .header-model .hm-name { max-width: 120px; }
+    }
+
+    @media (max-width: 1180px) {
+      :root { --panel-w: 0px; }
+      .right-panel {
+        position: fixed;
+        top: var(--topbar-h);
+        right: 0;
+        bottom: 0;
+        width: 360px;
+        transform: translateX(100%);
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: var(--shadow-lg, 0 10px 40px rgba(0,0,0,0.5));
+      }
+      .app-body.panel-open .right-panel { transform: translateX(0); }
+      .panel-toggle { display: flex !important; }
+      .app-body.panel-open .drawer-backdrop { display: block; }
+    }
+
+    @media (max-width: 980px) {
+      .sidebar {
+        position: fixed;
+        top: var(--topbar-h);
+        left: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      }
+      .app-body.sidebar-open .sidebar { transform: translateX(0); }
+      .app-body.sidebar-open .drawer-backdrop { display: block; }
+      .hamburger { display: flex; }
+      .brand-sub { display: none; }
+      .side-item.active::before { left: 0; border-radius: 0 3px 3px 0; }
+    }
+
+    @media (max-width: 860px) {
+      .header-model { display: none; }
+      .messages { padding: 20px 22px; }
+      .input-bar { padding: 12px 20px 16px; }
+      .suggest-grid { grid-template-columns: repeat(2, 1fr); }
+      .feature-panel { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
+      .feature-cell:nth-child(3) { border-left: none; }
+      .info-view { padding: 24px 20px; }
+    }
+
+    @media (max-width: 560px) {
+      .topbar { padding: 0 12px; gap: 8px; }
+      .header-pill.ollama { display: none; }
+      .suggest-grid { grid-template-columns: 1fr; }
+      .feature-panel { grid-template-columns: 1fr; }
+      .feature-cell + .feature-cell { border-left: none; border-top: 1px solid var(--border-soft); }
+      .messages { padding: 16px 14px; }
+      .input-bar { padding: 10px 14px 14px; }
+      .welcome h2 { font-size: 24px; }
+      .hero-art { width: 220px; }
+      .message { max-width: 88%; }
+    }
+
+    *, *::before, *::after {
+      transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+      transition-duration: 0.25s;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .typing-dot, .init-spinner, .bg-orb, .send-btn svg, .dot, .hero-art {
+      transition: none !important;
+    }
+  </style>
+</head>
+<body>
+
+<div class="bg-mesh"></div>
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+
+<div id="init-overlay">
+  <div class="init-spinner"></div>
+  <p id="init-msg">Initialising RAG pipeline…</p>
+</div>
+
+<div class="app">
+
+  <!-- ======== TOP BAR ======== -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn plain hamburger" id="sidebar-toggle" onclick="toggleSidebar()" title="Menu" style="margin-right:2px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 1.5c.9 4.6 2.4 7.4 4.6 8.7 1.4.8 3.2 1.3 5.9 1.8-4.6.9-7.4 2.4-8.7 4.6-.8 1.4-1.3 3.2-1.8 5.9-.9-4.6-2.4-7.4-4.6-8.7C6 15 4.2 14.5 1.5 14c4.6-.9 7.4-2.4 8.7-4.6.8-1.4 1.3-3.2 1.8-7.9z" fill="#bef264"/>
+        </svg>
+      </div>
+      <div class="brand-name">NIVY <span class="ai">AI</span></div>
+      <div class="brand-sub">Document Q&A · RAG Powered</div>
+    </div>
+
+    <div class="topbar-right">
+      <button class="header-pill" id="mode-badge" onclick="toggleChatMode()" title="Switch chat mode">
+        <span class="dot ok" id="mode-dot"></span>
+        <span id="mode-badge-text">RAG Mode</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+
+      <div class="header-pill ollama" id="ollama-badge" title="Ollama connection status">
+        <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.6 0 4.7 2.6 4.7 6s-2.1 6-4.7 6-4.7-2.6-4.7-6S9.4 3 12 3z"/><ellipse cx="12" cy="9" rx="3.2" ry="4.2"/><circle cx="5.6" cy="17.5" r="2.1"/><circle cx="18.4" cy="17.5" r="2.1"/></svg>
+        <span>Ollama</span>
+        <span class="sep">·</span>
+        <span class="state state-ok" id="ollama-status-text">Running</span>
+      </div>
+
+      <div class="header-model" id="header-gen-block">
+        <div class="hm-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>
+        </div>
+        <div class="hm-text">
+          <div class="hm-name" id="header-gen-model">—</div>
+          <div class="hm-label">Generation Model</div>
+        </div>
+      </div>
+
+      <div class="header-model" id="header-embed-block">
+        <div class="hm-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9c2-5 6-5 8 0s6 5 8 0M4 15c2-5 6-5 8 0s6 5 8 0"/></svg>
+        </div>
+        <div class="hm-text">
+          <div class="hm-name" id="header-embed-model">—</div>
+          <div class="hm-label">Embedding Model</div>
+        </div>
+      </div>
+
+      <button class="icon-btn plain panel-toggle" id="panel-toggle" onclick="togglePanel()" title="System Overview" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2l2-5 3 10 3-14 3 12 2-3h3"/></svg>
+      </button>
+
+      <button class="icon-btn" id="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M19.4 4.6 18 6M6 18l-1.4 1.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="app-body" id="app-body">
+
+    <!-- ======== SIDEBAR ======== -->
+    <nav class="sidebar">
+      <button class="side-item active" id="side-chat" onclick="switchTab('chat')" title="Chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>
+        <span>Chat</span>
+      </button>
+      <button class="side-item" id="side-docs" onclick="switchTab('docs')" title="Documents">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>
+        <span>Documents</span>
+      </button>
+      <button class="side-item" id="side-knowledge" onclick="switchTab('knowledge')" title="Knowledge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+        <span>Knowledge</span>
+      </button>
+      <button class="side-item" id="side-settings" onclick="switchTab('settings')" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>
+        <span>Settings</span>
+      </button>
+
+      <div class="side-spacer"></div>
+
+      <div class="side-brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 1.5c.9 4.6 2.4 7.4 4.6 8.7 1.4.8 3.2 1.3 5.9 1.8-4.6.9-7.4 2.4-8.7 4.6-.8 1.4-1.3 3.2-1.8 5.9-.9-4.6-2.4-7.4-4.6-8.7C6 15 4.2 14.5 1.5 14c4.6-.9 7.4-2.4 8.7-4.6.8-1.4 1.3-3.2 1.8-7.9z" fill="#bef264"/>
+          </svg>
+        </div>
+        <div class="sb-name">NIVY <span class="ai">AI</span></div>
+        <div class="sb-tag">Your documents.<br>Smarter answers.</div>
+      </div>
+    </nav>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawers()"></div>
+
+    <!-- ======== WORKSPACE ======== -->
+    <main class="workspace">
+
+      <svg class="deco-waves" viewBox="0 0 280 220" fill="none" preserveAspectRatio="none">
+        <path d="M-20 200 C 60 150, 90 220, 160 170 S 260 120, 300 140" stroke="url(#wg1)" stroke-width="1.2"/>
+        <path d="M-20 190 C 70 140, 100 210, 170 160 S 270 110, 310 130" stroke="url(#wg2)" stroke-width="1" opacity="0.7"/>
+        <defs>
+          <linearGradient id="wg1" x1="0" y1="220" x2="280" y2="120" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#7c3aed"/><stop offset="1" stop-color="#bef264" stop-opacity="0.4"/>
+          </linearGradient>
+          <linearGradient id="wg2" x1="0" y1="210" x2="280" y2="110" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#5b21b6"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0.3"/>
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <section class="main-view active" id="view-chat">
+
+        <!-- ==================== COMMON CHATBOT VIEW ==================== -->
+        <div class="chat-view" id="view-common">
+
+          <div class="messages" id="messages-common">
+            <div class="welcome" id="welcome-common">
+              <div class="welcome-bot common">💬</div>
+              <h2>Hello! 👋<br>I'm your <span class="grad">Common Chatbot</span></h2>
+              <p class="welcome-desc">I can answer any general question you have. Ask me anything — from coding help to creative writing, general knowledge, and more!</p>
+              <div class="welcome-chips">
+                <button class="suggestion teal" onclick="askChip(this, 'common')">Explain quantum computing in simple terms
+                  <svg class="s-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+                <button class="suggestion teal" onclick="askChip(this, 'common')">Write a short poem about technology
+                  <svg class="s-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+                <button class="suggestion teal" onclick="askChip(this, 'common')">What are the benefits of meditation?
+                  <svg class="s-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+                <button class="suggestion teal" onclick="askChip(this, 'common')">Give me 5 productivity tips
+                  <svg class="s-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-bar">
+            <div class="input-wrap">
+              <button class="attach-btn" onclick="showAttachHint()" title="Documents load from the data/ folder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <textarea
+                id="input-common"
+                class="question-input"
+                placeholder="Ask me anything…"
+                rows="1"
+                onkeydown="handleKey(event, 'common')"
+                oninput="autoResize(this)"
+              ></textarea>
+              <button class="send-btn teal" id="send-btn-common" onclick="sendQuestion('common')" title="Send (Enter)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+              </button>
+            </div>
+            <div class="input-hint">
+              Press <kbd>Enter</kbd> to send &nbsp;·&nbsp; <kbd>Shift+Enter</kbd> for new line
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== RAG ASSISTANT VIEW ==================== -->
+        <div class="chat-view active" id="view-rag">
+
+          <div class="messages" id="messages-rag">
+            <div class="welcome" id="welcome-rag">
+
+              <svg class="hero-art" viewBox="0 0 320 240" fill="none">
+                <defs>
+                  <linearGradient id="docG1" x1="0" y1="0" x2="1" y2="1">
+                    <stop stop-color="#a78bfa" stop-opacity="0.85"/><stop offset="1" stop-color="#6d28d9" stop-opacity="0.85"/>
+                  </linearGradient>
+                  <linearGradient id="docG2" x1="0" y1="0" x2="1" y2="1">
+                    <stop stop-color="#8b5cf6" stop-opacity="0.95"/><stop offset="1" stop-color="#5b21b6" stop-opacity="0.95"/>
+                  </linearGradient>
+                  <linearGradient id="docG3" x1="0" y1="0" x2="1" y2="1">
+                    <stop stop-color="#c4b5fd"/><stop offset="1" stop-color="#7c3aed"/>
+                  </linearGradient>
+                  <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+                    <stop stop-color="#7c3aed" stop-opacity="0.35"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/>
+                  </radialGradient>
+                </defs>
+
+                <circle cx="160" cy="120" r="95" fill="url(#halo)"/>
+
+                <g transform="rotate(-16 130 120)">
+                  <rect x="92" y="72" width="76" height="98" rx="10" fill="url(#docG1)" opacity="0.55"/>
+                </g>
+                <g transform="rotate(-5 150 118)">
+                  <rect x="112" y="68" width="78" height="100" rx="10" fill="url(#docG2)" opacity="0.75"/>
+                </g>
+                <g transform="rotate(9 172 116)">
+                  <rect x="134" y="64" width="80" height="104" rx="10" fill="url(#docG3)"/>
+                  <rect x="146" y="82" width="42" height="6" rx="3" fill="#ffffff" opacity="0.75"/>
+                  <rect x="146" y="96" width="54" height="6" rx="3" fill="#ffffff" opacity="0.55"/>
+                  <rect x="146" y="110" width="36" height="6" rx="3" fill="#ffffff" opacity="0.55"/>
+                  <rect x="146" y="124" width="50" height="6" rx="3" fill="#ffffff" opacity="0.4"/>
+                  <rect x="146" y="138" width="28" height="6" rx="3" fill="#ffffff" opacity="0.3"/>
+                </g>
+
+                <g transform="rotate(-18 160 128)">
+                  <ellipse cx="160" cy="128" rx="128" ry="46" stroke="#8b5cf6" stroke-opacity="0.55" stroke-width="1.4"/>
+                </g>
+                <g transform="rotate(14 160 122)">
+                  <ellipse cx="160" cy="122" rx="118" ry="40" stroke="#bef264" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="3 5"/>
+                </g>
+
+                <circle cx="252" cy="86" r="5" fill="#bef264"/>
+                <circle cx="252" cy="86" r="9" fill="#bef264" opacity="0.2"/>
+                <circle cx="62" cy="158" r="4.5" fill="#a3e635"/>
+                <circle cx="262" cy="170" r="3.5" fill="#c4b5fd"/>
+                <circle cx="106" cy="52" r="3" fill="#8b5cf6"/>
+                <circle cx="228" cy="196" r="2.5" fill="#a78bfa"/>
+              </svg>
+
+              <h2>Hello! 👋<br>I'm your <span class="grad">NIVY AI</span></h2>
+              <p class="welcome-desc">I can answer your questions using only the information from your indexed documents. No internet, no guessing — just accurate answers from your PDFs.</p>
+
+              <div class="feature-panel">
+                <div class="feature-cell">
+                  <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                  </div>
+                  <div class="feature-text">
+                    <div class="feature-title">RAG</div>
+                    <div class="feature-sub">Document grounded Q&A</div>
+                  </div>
+                </div>
+                <div class="feature-cell">
+                  <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  </div>
+                  <div class="feature-text">
+                    <div class="feature-title">Ollama</div>
+                    <div class="feature-sub">Local LLM ( <span id="feature-gen-model">—</span> )</div>
+                  </div>
+                </div>
+                <div class="feature-cell">
+                  <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+                  </div>
+                  <div class="feature-text">
+                    <div class="feature-title">ChromaDB</div>
+                    <div class="feature-sub">Vector Database ( local )</div>
+                  </div>
+                </div>
+                <div class="feature-cell">
+                  <div class="feature-icon lime">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.4"/></svg>
+                  </div>
+                  <div class="feature-text">
+                    <div class="feature-title">Private</div>
+                    <div class="feature-sub">Your data stays on your machine</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="suggest-block">
+                <div class="suggest-title">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.8 4.2 2.2 6.8 4.2 8 1.3.7 2.9 1.2 5.4 1.6-4.2.8-6.8 2.2-8 4.2-.7 1.3-1.2 2.9-1.6 5.4-.8-4.2-2.2-6.8-4.2-8-1.3-.7-2.9-1.2-5.4-1.6 4.2-.8 6.8-2.2 8-4.2.7-1.3 1.2-2.9 1.6-5.4z"/></svg>
+                  Try these questions
+                </div>
+                <div class="suggest-grid">
+                  <button class="suggestion" onclick="askChip(this, 'rag')">What is this document about?
+                    <svg class="s-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                  <button class="suggestion" onclick="askChip(this, 'rag')">Summarize the key points
+                    <svg class="s-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                  <button class="suggestion" onclick="askChip(this, 'rag')">Explain the main concepts
+                    <svg class="s-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                  <button class="suggestion" onclick="askChip(this, 'rag')">What are the important details?
+                    <svg class="s-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                  <button class="suggestion" onclick="askChip(this, 'rag')">Give me a short summary
+                    <svg class="s-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                  <button class="suggestion" onclick="askChip(this, 'rag')">List the main topics
+                    <svg class="s-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="input-bar">
+            <div class="input-wrap">
+              <button class="attach-btn" onclick="showAttachHint()" title="Documents load from the data/ folder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <textarea
+                id="input-rag"
+                class="question-input"
+                placeholder="Ask a question about your document..."
+                rows="1"
+                onkeydown="handleKey(event, 'rag')"
+                oninput="autoResize(this)"
+              ></textarea>
+              <button class="send-btn" id="send-btn-rag" onclick="sendQuestion('rag')" title="Send (Enter)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+              </button>
+            </div>
+            <div class="input-hint">
+              Press <kbd>Enter</kbd> to send &nbsp;·&nbsp; <kbd>Shift+Enter</kbd> for new line
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== DOCUMENTS VIEW ==================== -->
+      <section class="main-view" id="view-documents">
+        <div class="info-view">
+          <div class="info-inner">
+            <div class="info-title">
+              <div class="it-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>
+              </div>
+              <div>
+                <h2>Documents <span class="count-badge" id="doc-count-main">0</span></h2>
+                <p>Files in your local data directory, indexed into ChromaDB</p>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn-reindex" id="reindex-btn-main" onclick="reindex()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span class="br-label">Re-index Documents</span>
+              </button>
+            </div>
+
+            <div class="doc-grid" id="doc-items-main">
+              <div class="empty-note">Loading…</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== KNOWLEDGE VIEW ==================== -->
+      <section class="main-view" id="view-knowledge">
+        <div class="info-view">
+          <div class="info-inner">
+            <div class="info-title">
+              <div class="it-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+              </div>
+              <div>
+                <h2>Knowledge Base</h2>
+                <p>Vector index powered by ChromaDB — fully local</p>
+              </div>
+            </div>
+
+            <div class="kv-card">
+              <div class="kv-row">
+                <span class="kv-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+                  Indexed chunks
+                </span>
+                <span class="kv-value normal" id="knowledge-chunks">—</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                  Source documents
+                </span>
+                <span class="kv-value normal" id="knowledge-docs">—</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  Embedding model
+                </span>
+                <span class="kv-value" id="knowledge-embed">—</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>
+                  Generation model
+                </span>
+                <span class="kv-value" id="knowledge-gen">—</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  Data directory
+                </span>
+                <span class="kv-value" id="knowledge-data-dir">—</span>
+              </div>
+            </div>
+
+            <div class="kv-card">
+              <div class="kv-row">
+                <span class="kv-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
+                  Index status
+                </span>
+                <span class="kv-value normal" id="knowledge-status">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SETTINGS VIEW ==================== -->
+      <section class="main-view" id="view-settings">
+        <div class="info-view">
+          <div class="info-inner">
+            <div class="info-title">
+              <div class="it-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>
+              </div>
+              <div>
+                <h2>Settings</h2>
+                <p>Models are configured in app.py and served locally via Ollama</p>
+              </div>
+            </div>
+
+            <div class="setting-group-title">Appearance</div>
+            <div class="theme-row">
+              <button class="theme-opt" id="theme-opt-dark" onclick="applyTheme('dark')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                Dark
+              </button>
+              <button class="theme-opt" id="theme-opt-light" onclick="applyTheme('light')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M19.4 4.6 18 6M6 18l-1.4 1.4"/></svg>
+                Light
+              </button>
+            </div>
+
+            <div class="setting-group-title">Models</div>
+            <div class="kv-card">
+              <div class="kv-row">
+                <span class="kv-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>
+                  Generation model
+                </span>
+                <span class="kv-value" id="settings-gen">—</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9c2-5 6-5 8 0s6 5 8 0M4 15c2-5 6-5 8 0s6 5 8 0"/></svg>
+                  Embedding model
+                </span>
+                <span class="kv-value" id="settings-embed">—</span>
+              </div>
+              <div class="kv-row">
+                <span class="kv-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  Data directory
+                </span>
+                <span class="kv-value" id="settings-data-dir">—</span>
+              </div>
+            </div>
+
+            <div class="setting-group-title">Maintenance</div>
+            <div class="btn-row">
+              <button class="btn-reindex" id="reindex-btn-settings" onclick="reindex()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span class="br-label">Re-index Documents</span>
+              </button>
+              <button class="btn-clear" onclick="clearChat('rag')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+                Clear RAG Chat
+              </button>
+              <button class="btn-clear" onclick="clearChat('common')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+                Clear General Chat
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ======== RIGHT PANEL ======== -->
+    <aside class="right-panel">
+
+      <!-- ======== RAG / System Panel ======== -->
+      <div class="panel-view active" id="panel-rag">
+        <div class="panel-header">
+          <div class="panel-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2l2-5 3 10 3-14 3 12 2-3h3"/></svg>
+          </div>
+          <h3>System Overview</h3>
+          <span class="overview-badge" id="overview-badge">Loading</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="model-card">
+            <div class="model-tile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="14" height="12" rx="3"/><circle cx="9.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 7V4M9 4h6"/></svg>
+            </div>
+            <div class="model-info">
+              <div class="model-label">Generation Model</div>
+              <div class="model-name" id="gen-model">qwen3:4b</div>
+              <div class="model-meta"><span class="dot ok" id="gen-dot"></span> Local · Ollama</div>
+            </div>
+            <svg class="model-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+
+          <div class="model-card">
+            <div class="model-tile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9c2-5 6-5 8 0s6 5 8 0M4 15c2-5 6-5 8 0s6 5 8 0"/></svg>
+            </div>
+            <div class="model-info">
+              <div class="model-label">Embedding Model</div>
+              <div class="model-name" id="embed-model">nomic-embed-text</div>
+              <div class="model-meta"><span class="dot ok" id="embed-dot"></span> Local · Ollama</div>
+            </div>
+            <svg class="model-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-mini">
+              <div class="stat-tile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+              </div>
+              <div>
+                <div class="stat-mini-number" id="doc-count">—</div>
+                <div class="stat-mini-label">Documents</div>
+              </div>
+            </div>
+            <div class="stat-mini">
+              <div class="stat-tile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+              </div>
+              <div>
+                <div class="stat-mini-number" id="chunk-count">—</div>
+                <div class="stat-mini-label">Chunks</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-section-title">
+            <span class="sec-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            </span>
+            Documents
+            <span class="count-badge" id="doc-count-badge">0</span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+          <div id="doc-items">
+            <div class="empty-note">Loading…</div>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <button class="btn-reindex" id="reindex-btn" onclick="reindex()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+            <span class="br-label">Re-index Documents</span>
+          </button>
+        </div>
+
+        <div class="privacy-card">
+          <div class="pc-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <p>All processing happens locally using Ollama + ChromaDB.<br>Your data never leaves your machine.</p>
+          <span class="dot ok" id="privacy-dot"></span>
+        </div>
+      </div>
+
+      <!-- ======== Common Chat Panel ======== -->
+      <div class="panel-view" id="panel-common">
+        <div class="panel-header">
+          <div class="panel-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.8L3 20l1-4.1a8.4 8.4 0 1 1 17-4.4z"/></svg>
+          </div>
+          <h3>Common Chatbot</h3>
+          <span class="overview-badge" id="common-badge">Active</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="model-card">
+            <div class="model-tile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="14" height="12" rx="3"/><circle cx="9.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"/><path d="M12 7V4M9 4h6"/></svg>
+            </div>
+            <div class="model-info">
+              <div class="model-label">LLM Model</div>
+              <div class="model-name" id="common-gen-model">qwen3:4b</div>
+              <div class="model-meta"><span class="dot ok" id="common-dot"></span> Local · Ollama · Direct</div>
+            </div>
+            <svg class="model-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+
+          <div class="common-info-box">
+            <p>The Common Chatbot answers general questions directly using the local LLM without referencing any documents.</p>
+            <ul class="common-info-list">
+              <li><span>✨</span> General knowledge</li>
+              <li><span>💻</span> Coding assistance</li>
+              <li><span>📝</span> Writing &amp; creative tasks</li>
+              <li><span>🔢</span> Math &amp; reasoning</li>
+              <li><span>🌍</span> Language translation</li>
+            </ul>
+          </div>
+
+          <div class="model-card">
+            <div class="model-info">
+              <div class="model-label">Conversation</div>
+              <div class="model-name" id="common-msg-count">0 messages</div>
+              <div class="model-meta">Context: last 10 turns</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <button class="btn-clear" onclick="clearChat('common')" style="width:100%;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+            Clear Conversation
+          </button>
+        </div>
+
+        <div class="privacy-card">
+          <div class="pc-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <p>All processing happens locally using Ollama + ChromaDB.<br>Your data never leaves your machine.</p>
+          <span class="dot ok" id="privacy-dot-common"></span>
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  // ================================================================
+  // STATE
+  // ================================================================
+  let isRagReady = false;
+  let isCommonReady = false;
+  let isThinking = { common: false, rag: false };
+  let currentMode = 'rag';
+  let commonHistory = [];
+  let lastStatusReady = false;
+  let lastStatusMessage = '';
+
+  const SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:17px;height:17px;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M19.4 4.6 18 6M6 18l-1.4 1.4"/></svg>';
+  const MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:17px;height:17px;"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+
+  // ================================================================
+  // NAVIGATION
+  // ================================================================
+  function setActiveSidebar(tab) {
+    const map = { chat: 'side-chat', docs: 'side-docs', knowledge: 'side-knowledge', settings: 'side-settings' };
+    Object.values(map).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('active');
+    });
+    if (map[tab]) document.getElementById(map[tab]).classList.add('active');
+  }
+
+  function switchTab(tab) {
+    const viewMap = { chat: 'view-chat', docs: 'view-documents', knowledge: 'view-knowledge', settings: 'view-settings' };
+    Object.values(viewMap).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.className = 'main-view' + (viewMap[tab] === id ? ' active' : '');
+    });
+    setActiveSidebar(tab);
+    closeDrawers();
+  }
+
+  function toggleChatMode() {
+    switchMode(currentMode === 'rag' ? 'common' : 'rag');
+  }
+
+  function switchMode(mode) {
+    currentMode = mode;
+
+    document.getElementById('view-common').className = 'chat-view' + (mode === 'common' ? ' active' : '');
+    document.getElementById('view-rag').className    = 'chat-view' + (mode === 'rag'    ? ' active' : '');
+    document.getElementById('panel-common').className = 'panel-view' + (mode === 'common' ? ' active' : '');
+    document.getElementById('panel-rag').className    = 'panel-view' + (mode === 'rag'    ? ' active' : '');
+
+    document.getElementById('mode-badge-text').textContent = mode === 'rag' ? 'RAG Mode' : 'General Mode';
+    document.getElementById('mode-badge').title = mode === 'rag' ? 'Switch to General Chatbot' : 'Switch to RAG Mode';
+
+    setActiveSidebar('chat');
+    switchTab('chat');
+    refreshHeaderBadges();
+
+    const inputId = mode === 'common' ? 'input-common' : 'input-rag';
+    setTimeout(() => document.getElementById(inputId).focus(), 100);
+  }
+
+  function toggleSidebar() {
+    document.getElementById('app-body').classList.toggle('sidebar-open');
+    syncBackdrop();
+  }
+  function togglePanel() {
+    document.getElementById('app-body').classList.toggle('panel-open');
+    syncBackdrop();
+  }
+  function closeDrawers() {
+    document.getElementById('app-body').classList.remove('sidebar-open', 'panel-open');
+    syncBackdrop();
+  }
+  function syncBackdrop() {
+    const body = document.getElementById('app-body');
+    const open = body.classList.contains('sidebar-open') || body.classList.contains('panel-open');
+    document.getElementById('drawer-backdrop').style.display = open ? 'block' : 'none';
+  }
+
+  // ================================================================
+  // STATUS HELPERS
+  // ================================================================
+  function refreshHeaderBadges() {
+    const msg = (lastStatusMessage || '').toLowerCase();
+    const ollamaDown = msg.includes('error') || msg.includes('missing') || msg.includes('cannot');
+
+    const modeDot = document.getElementById('mode-dot');
+    const modeText = document.getElementById('mode-badge-text');
+    if (currentMode === 'rag') {
+      modeDot.className = 'dot ' + (lastStatusReady ? 'ok' : (ollamaDown ? 'err' : 'warn'));
+    } else {
+      modeDot.className = 'dot ' + (isCommonReady ? 'ok' : 'warn');
+    }
+
+    const ollamaText = document.getElementById('ollama-status-text');
+    if (ollamaDown) {
+      ollamaText.textContent = 'Offline';
+      ollamaText.className = 'state state-err';
+    } else if (lastStatusReady || isCommonReady) {
+      ollamaText.textContent = 'Running';
+      ollamaText.className = 'state state-ok';
+    } else {
+      ollamaText.textContent = 'Starting';
+      ollamaText.className = 'state state-warn';
+    }
+
+    const dotClass = ollamaDown ? 'dot err' : ((lastStatusReady || isCommonReady) ? 'dot ok' : 'dot warn');
+    ['gen-dot', 'embed-dot', 'common-dot', 'privacy-dot', 'privacy-dot-common'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.className = dotClass;
+    });
+
+    const ob = document.getElementById('overview-badge');
+    if (ob) {
+      if (lastStatusReady) { ob.textContent = 'Active'; ob.className = 'overview-badge ok'; }
+      else if (ollamaDown) { ob.textContent = 'Error'; ob.className = 'overview-badge err'; }
+      else { ob.textContent = 'Loading'; ob.className = 'overview-badge warn'; }
+    }
+
+    const cb = document.getElementById('common-badge');
+    if (cb) {
+      if (ollamaDown) { cb.textContent = 'Error'; cb.className = 'overview-badge err'; }
+      else { cb.textContent = 'Active'; cb.className = 'overview-badge ok'; }
+    }
+  }
+
+  function updateStatusBadge(ready, message) {
+    lastStatusReady = ready;
+    lastStatusMessage = message || '';
+    const badge = document.getElementById('status-badge');
+    if (badge) {
+      const isError = (message || '').toLowerCase().includes('error') || (message || '').toLowerCase().includes('missing');
+      badge.className = 'status-pill ' + (ready ? 'ready' : (isError ? 'error' : 'loading'));
+    }
+    refreshHeaderBadges();
+  }
+
+  let lastStatusData = null;
+
+  function applyStatus(data) {
+    lastStatusData = data;
+    const gen = data.gen_model || '—';
+    const embed = data.embed_model || '—';
+    setText('gen-model', gen);
+    setText('embed-model', embed);
+    setText('common-gen-model', gen);
+    setText('header-gen-model', gen);
+    setText('header-embed-model', embed);
+    setText('feature-gen-model', gen);
+    setText('knowledge-gen', gen);
+    setText('knowledge-embed', embed);
+    setText('settings-gen', gen);
+    setText('settings-embed', embed);
+    setText('chunk-count', data.chunks ?? '—');
+    setText('knowledge-chunks', data.chunks ?? '—');
+    setText('knowledge-data-dir', data.data_dir || '—');
+    setText('settings-data-dir', data.data_dir || '—');
+    setText('knowledge-status', data.message || '—');
+
+    const docCount = (data.documents || []).length;
+    setText('doc-count', docCount);
+    setText('doc-count-badge', docCount);
+    setText('doc-count-main', docCount);
+    setText('knowledge-docs', docCount);
+
+    updateStatusBadge(data.ready, data.message);
+    renderDocList(data.documents || []);
+  }
+
+  function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  }
+
+  // ================================================================
+  // INIT: Poll RAG status
+  // ================================================================
+  async function pollStatus() {
+    try {
+      const res = await fetch('/api/status');
+      const data = await res.json();
+
+      applyStatus(data);
+
+      if (data.ready) {
+        isRagReady = true;
+      }
+
+      isCommonReady = true;
+
+      document.getElementById('init-overlay').style.display = 'none';
+
+      if (data.ready) {
+        clearInterval(pollInterval);
+      }
+
+      if (!data.ready) {
+        document.getElementById('init-msg').textContent = data.message;
+      }
+
+      refreshHeaderBadges();
+    } catch (e) {
+      document.getElementById('init-msg').textContent = 'Cannot reach server…';
+      refreshHeaderBadges();
+    }
+  }
+
+  const pollInterval = setInterval(pollStatus, 1500);
+  pollStatus();
+
+  // ================================================================
+  // DOCUMENT LIST
+  // ================================================================
+  function docItemHtml(d, compact) {
+    const type = (d.type || '').toLowerCase();
+    const status = lastStatusReady
+      ? '<span class="doc-status ok">Indexed</span>'
+      : '<span class="doc-status wait">Indexing…</span>';
+    const iconClass = compact ? 'doc-icon small' : 'doc-icon';
+    return `
+      <div class="${compact ? 'doc-card' : 'doc-item'}">
+        <div class="${iconClass} ${type}">${escHtml((d.type || '').toUpperCase())}</div>
+        <div class="doc-info">
+          <div class="doc-name" title="${escHtml(d.name)}">${escHtml(d.name)}</div>
+          <div class="doc-meta">${escHtml(d.type || '')} · ${d.size_kb} KB</div>
+        </div>
+        ${status}
+      </div>
+    `;
+  }
+
+  function renderDocList(docs) {
+    const right = document.getElementById('doc-items');
+    const main = document.getElementById('doc-items-main');
+    const emptyMsg = lastStatusReady
+      ? 'No documents found in data/'
+      : 'No documents found in data/ — waiting for the index…';
+
+    if (right) {
+      right.innerHTML = docs.length
+        ? docs.map(d => docItemHtml(d, false)).join('')
+        : `<div class="empty-note">${emptyMsg}</div>`;
+    }
+    if (main) {
+      main.innerHTML = docs.length
+        ? docs.map(d => docItemHtml(d, true)).join('')
+        : `<div class="empty-note">No supported files (.pdf, .txt) found in the data directory. Add files there, then re-index.</div>`;
+    }
+  }
+
+  // ================================================================
+  // CHIP CLICK
+  // ================================================================
+  function askChip(el, mode) {
+    const q = el.querySelector('.s-text') ? el.querySelector('.s-text').textContent.trim() : el.textContent.trim();
+    const inputId = mode === 'common' ? 'input-common' : 'input-rag';
+    document.getElementById(inputId).value = q;
+    sendQuestion(mode);
+  }
+
+  // ================================================================
+  // SEND QUESTION
+  // ================================================================
+  async function sendQuestion(mode) {
+    if (mode === 'rag' && isThinking.rag) return;
+    if (mode === 'common' && isThinking.common) return;
+
+    const inputId = mode === 'common' ? 'input-common' : 'input-rag';
+    const input = document.getElementById(inputId);
+    const question = input.value.trim();
+    if (!question) return;
+
+    if (mode === 'rag' && !isRagReady) {
+      const w = document.getElementById('welcome-rag');
+      if (w) w.remove();
+      appendMessage('rag', 'assistant', '⚠️ ' + (lastStatusMessage || 'The RAG index is not ready yet. Please wait or re-index.'), []);
+      return;
+    }
+
+    if (mode === 'common' && !isCommonReady) return;
+
+    const welcome = document.getElementById(`welcome-${mode}`);
+    if (welcome) welcome.remove();
+
+    input.value = '';
+    autoResize(input);
+
+    appendMessage(mode, 'user', question);
+    const thinkingEl = appendThinking(mode);
+    isThinking[mode] = true;
+    document.getElementById(`send-btn-${mode}`).disabled = true;
+
+    try {
+      let res, data;
+
+      if (mode === 'common') {
+        commonHistory.push({ role: 'user', content: question });
+
+        res = await fetch('/api/chat/common', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question, history: commonHistory.slice(0, -1) }),
+        });
+        data = await res.json();
+        thinkingEl.remove();
+
+        if (data.error) {
+          appendMessage(mode, 'assistant', '⚠️ ' + data.error);
+        } else {
+          appendMessage(mode, 'assistant', data.answer);
+          commonHistory.push({ role: 'assistant', content: data.answer });
+          updateCommonMsgCount();
+        }
+      } else {
+        res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question }),
+        });
+        data = await res.json();
+        thinkingEl.remove();
+
+        if (data.error) {
+          appendMessage(mode, 'assistant', '⚠️ ' + data.error, []);
+        } else {
+          appendMessage(mode, 'assistant', data.answer, data.sources || []);
+        }
+      }
+    } catch (e) {
+      thinkingEl.remove();
+      appendMessage(mode, 'assistant', '⚠️ Could not reach the server. Is web_app.py running?', []);
+    }
+
+    isThinking[mode] = false;
+    document.getElementById(`send-btn-${mode}`).disabled = false;
+    input.focus();
+  }
+
+  // ================================================================
+  // APPEND MESSAGES
+  // ================================================================
+  function appendMessage(mode, role, text, sources) {
+    const container = document.getElementById(`messages-${mode}`);
+    const msg = document.createElement('div');
+    msg.className = `message ${role}`;
+
+    const isUser = role === 'user';
+    const avatarChar = isUser ? 'U' : '✦';
+    const avatarClass = isUser ? 'user' : (mode === 'common' ? 'assistant-common' : 'assistant');
+    const senderName = isUser ? 'You' : (mode === 'common' ? 'Chatbot' : 'NIVY AI');
+
+    let sourcesHtml = '';
+    if (sources && sources.length) {
+      sourcesHtml = `<div class="sources">` +
+        sources.map(s => {
+          const page = s.page && s.page !== 'N/A' ? ` · p.${s.page}` : '';
+          return `<div class="source-tag"><span class="src-icon">📄</span>${escHtml(s.file)}${page}</div>`;
+        }).join('') +
+        `</div>`;
+    }
+
+    msg.innerHTML = `
+      <div class="message-header">
+        ${isUser ? '' : `<div class="avatar ${avatarClass}">${avatarChar}</div>`}
+        <span class="sender-name">${senderName}</span>
+        ${isUser ? `<div class="avatar ${role}">${avatarChar}</div>` : ''}
+      </div>
+      <div class="bubble">${escHtml(text)}</div>
+      ${sourcesHtml}
+    `;
+
+    container.appendChild(msg);
+    container.scrollTop = container.scrollHeight;
+    return msg;
+  }
+
+  function appendThinking(mode) {
+    const container = document.getElementById(`messages-${mode}`);
+    const msg = document.createElement('div');
+    msg.className = 'message assistant';
+    const avatarClass = mode === 'common' ? 'assistant-common' : 'assistant';
+    const senderName = mode === 'common' ? 'Chatbot' : 'NIVY AI';
+    const dotClass = mode === 'common' ? ' teal' : '';
+    msg.innerHTML = `
+      <div class="message-header">
+        <div class="avatar ${avatarClass}">✦</div>
+        <span class="sender-name">${senderName}</span>
+      </div>
+      <div class="typing-bubble">
+        <div class="typing-dot${dotClass}"></div>
+        <div class="typing-dot${dotClass}"></div>
+        <div class="typing-dot${dotClass}"></div>
+      </div>
+    `;
+    container.appendChild(msg);
+    container.scrollTop = container.scrollHeight;
+    return msg;
+  }
+
+  // ================================================================
+  // CLEAR CHAT
+  // ================================================================
+  let savedWelcome = {};
+  function snapshotWelcomes() {
+    ['common', 'rag'].forEach(m => {
+      const el = document.getElementById(`welcome-${m}`);
+      if (el) savedWelcome[m] = el.outerHTML;
+    });
+  }
+  snapshotWelcomes();
+
+  function clearChat(mode) {
+    const container = document.getElementById(`messages-${mode}`);
+    container.innerHTML = '';
+
+    if (mode === 'common') {
+      commonHistory = [];
+      updateCommonMsgCount();
+    }
+
+    if (savedWelcome[mode]) {
+      container.innerHTML = savedWelcome[mode];
+      if (lastStatusData) applyStatus(lastStatusData);
+    }
+  }
+
+  function updateCommonMsgCount() {
+    document.getElementById('common-msg-count').textContent = commonHistory.length + ' messages';
+  }
+
+  // ================================================================
+  // RE-INDEX (RAG only)
+  // ================================================================
+  async function reindex() {
+    const btns = Array.from(document.querySelectorAll('.btn-reindex'));
+    btns.forEach(b => {
+      b.disabled = true;
+      const label = b.querySelector('.br-label');
+      if (label) {
+        b.dataset.label = label.textContent;
+        label.textContent = 'Indexing…';
+      }
+    });
+    isRagReady = false;
+    updateStatusBadge(false, 'Re-indexing…');
+
+    await fetch('/api/reindex', { method: 'POST' });
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        applyStatus(data);
+        if (data.ready) {
+          isRagReady = true;
+          btns.forEach(b => {
+            b.disabled = false;
+            const label = b.querySelector('.br-label');
+            if (label) label.textContent = b.dataset.label || 'Re-index Documents';
+          });
+          clearInterval(interval);
+        }
+      } catch (e) {}
+    }, 1500);
+  }
+
+  // ================================================================
+  // KEY HANDLING
+  // ================================================================
+  function handleKey(e, mode) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendQuestion(mode);
+    }
+  }
+
+  // ================================================================
+  // AUTO-RESIZE TEXTAREA
+  // ================================================================
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+  }
+
+  // ================================================================
+  // HTML ESCAPE
+  // ================================================================
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ================================================================
+  // ATTACH HINT
+  // ================================================================
+  function showAttachHint() {
+    const t = document.getElementById('toast');
+    t.textContent = 'Documents are loaded from the local data/ folder. Add .pdf or .txt files there, then re-index.';
+    t.classList.add('show');
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // ================================================================
+  // DARK / LIGHT MODE
+  // ================================================================
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.getElementById('theme-toggle').innerHTML = theme === 'dark' ? SUN_SVG : MOON_SVG;
+    const d = document.getElementById('theme-opt-dark');
+    const l = document.getElementById('theme-opt-light');
+    if (d) d.classList.toggle('active', theme === 'dark');
+    if (l) l.classList.toggle('active', theme === 'light');
+    localStorage.setItem('rag-theme', theme);
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme');
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  }
+
+  (function initTheme() {
+    const saved = localStorage.getItem('rag-theme');
+    if (saved) {
+      applyTheme(saved);
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      applyTheme('dark');
+    } else {
+      applyTheme('dark');
+    }
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+      if (!localStorage.getItem('rag-theme')) applyTheme(e.matches ? 'dark' : 'light');
+    });
+  })();
+
+  refreshHeaderBadges();
+</script>
+</body>
+</html>
