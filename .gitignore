@@ -19,6 +19,7 @@ __pycache__/
 
 # Data / caches
 chroma_db/
+.rag_index/
 *.sqlite3
 *.db
 .cache/

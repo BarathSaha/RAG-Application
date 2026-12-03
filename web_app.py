@@ -17,8 +17,6 @@ from flask import Flask, jsonify, render_template, request
 
 # Re-use all RAG logic from app.py
 from app import (
-    CHROMA_DIR,
-    COLLECTION_NAME,
     DATA_DIR,
     EMBED_MODEL,
     GEN_MODEL,
@@ -32,9 +30,6 @@ from app import (
     load_documents,
     retrieve_chunks,
 )
-
-import chromadb
-import ollama as ollama_client
 
 app = Flask(__name__)
 app.config["TEMPLATES_AUTO_RELOAD"] = True

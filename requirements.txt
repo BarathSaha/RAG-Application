@@ -1,4 +1,3 @@
-ollama
-chromadb
-pymupdf
 flask
+ollama
+pymupdf
