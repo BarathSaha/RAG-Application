@@ -1,7 +1,7 @@
 ﻿"""
 Local RAG Application
 ---------------------
-Stack  : Ollama (qwen3:4b + nomic-embed-text) + lightweight vector store + PyMuPDF
+Stack  : Ollama (qwen3:4b + nomic-embed-text) + ChromaDB + PyMuPDF
 Purpose: Answer questions from local PDF/TXT documents entirely offline.
 Usage  : python app.py
 """
@@ -10,18 +10,17 @@ from __future__ import annotations
 
 import hashlib
 import io
-import json
-import math
-import os
-import shutil
 import sys
 from pathlib import Path
 from typing import Optional
 
 import pymupdf as fitz  # PyMuPDF (pymupdf >= 1.24 uses this import)
 import ollama
+import chromadb
 
 # OCR support - try EasyOCR first (pure Python), then Tesseract as fallback
+import os
+
 _ocr_engine = None  # will be set below
 
 # Try EasyOCR (no system binary needed - pure Python via PyTorch)
@@ -98,18 +97,9 @@ def _ocr_page(page: fitz.Page, page_num: int, pdf_name: str) -> str:
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-# Serverless hosts (Vercel) only allow writes under /tmp, so keep the vector
-# store there and seed it from the bundled index on cold start.
-IS_VERCEL       = bool(os.environ.get("VERCEL"))
-BUNDLED_VECTOR_FILE = Path(__file__).resolve().parent / "vector_store" / "index.json"
-DATA_DIR        = Path(os.environ.get("RAG_DATA_DIR", "data"))
-VECTOR_DIR      = Path(
-    os.environ.get(
-        "RAG_VECTOR_DIR",
-        "/tmp/vector_store" if IS_VERCEL else ".rag_index",
-    )
-)
-VECTOR_FILE     = VECTOR_DIR / "index.json"
+DATA_DIR        = Path("data")
+CHROMA_DIR      = Path("chroma_db")
+COLLECTION_NAME = "my_documents"
 EMBED_MODEL     = "nomic-embed-text"
 GEN_MODEL       = "qwen3:4b"
 CHUNK_SIZE      = 700   # characters
@@ -328,116 +318,21 @@ def embed_text(text: str) -> list[float]:
 # 5. Vector store — index and retrieve
 # ---------------------------------------------------------------------------
 
-def _seed_vector_store() -> None:
-    """Copy the repo-bundled index into a writable location (e.g. /tmp on Vercel)."""
-    try:
-        if VECTOR_FILE.exists():
-            return
-        if BUNDLED_VECTOR_FILE.exists():
-            VECTOR_FILE.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(BUNDLED_VECTOR_FILE, VECTOR_FILE)
-            print(f"[info] Seeded vector store from bundled index into {VECTOR_FILE}")
-    except Exception as exc:
-        print(f"[warn] Could not seed vector store into {VECTOR_FILE}: {exc}")
+def get_collection() -> chromadb.Collection:
+    """Open (or create) the persistent ChromaDB collection."""
+    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+    return client.get_or_create_collection(name=COLLECTION_NAME)
 
 
-def _cosine(a: list[float], b: list[float]) -> float:
-    """Cosine similarity between two equal-length vectors."""
-    if not a or not b or len(a) != len(b):
-        return 0.0
-    dot = sum(x * y for x, y in zip(a, b))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(y * y for y in b))
-    if na == 0.0 or nb == 0.0:
-        return 0.0
-    return dot / (na * nb)
-
-
-class VectorStore:
-    """Minimal JSON-backed vector store (no heavy native dependencies).
-
-    Implements the subset of the ChromaDB-style collection API used by this
-    app:
-    count(), upsert() and query().
+def index_documents(collection: chromadb.Collection, chunks: list[dict]) -> None:
     """
-
-    def __init__(self, path: Path) -> None:
-        self.path = path
-        self.records: list[dict] = []
-        self._load()
-
-    def _load(self) -> None:
-        if not self.path.exists():
-            return
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-            self.records = data.get("records", [])
-        except Exception as exc:
-            print(f"[warn] Could not read vector store {self.path}: {exc}")
-            self.records = []
-
-    def _save(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(
-            json.dumps({"records": self.records}, ensure_ascii=False),
-            encoding="utf-8",
-        )
-        tmp.replace(self.path)
-
-    def count(self) -> int:
-        return len(self.records)
-
-    def upsert(
-        self,
-        ids: list[str],
-        documents: list[str],
-        embeddings: list[list[float]],
-        metadatas: list[dict],
-    ) -> None:
-        by_id = {r["id"]: r for r in self.records}
-        for chunk_id, doc, emb, meta in zip(ids, documents, embeddings, metadatas):
-            by_id[chunk_id] = {
-                "id": chunk_id,
-                "text": doc,
-                "metadata": meta,
-                "embedding": [float(x) for x in emb],
-            }
-        self.records = list(by_id.values())
-        self._save()
-
-    def query(
-        self,
-        query_embeddings: list[list[float]],
-        n_results: int = 3,
-        include: Optional[list[str]] = None,
-    ) -> dict:
-        query_vec = query_embeddings[0]
-        scored = [(_cosine(query_vec, r["embedding"]), r) for r in self.records]
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-        top = scored[:n_results]
-        return {
-            "documents": [[r["text"] for _, r in top]],
-            "metadatas": [[r["metadata"] for _, r in top]],
-            "distances": [[1.0 - sim for sim, _ in top]],
-        }
-
-
-def get_collection() -> VectorStore:
-    """Open (or create) the persistent vector store."""
-    _seed_vector_store()
-    return VectorStore(VECTOR_FILE)
-
-
-def index_documents(collection: VectorStore, chunks: list[dict]) -> None:
-    """
-    Embed and upsert chunks into the vector store.
+    Embed and upsert chunks into ChromaDB.
     Upsert (not insert) prevents duplicate chunks on repeated runs.
     """
     if not chunks:
         return
 
-    print(f"\nIndexing {len(chunks)} chunk(s) into the vector store...")
+    print(f"\nIndexing {len(chunks)} chunk(s) into ChromaDB...")
     batch_size = 50
 
     for batch_start in range(0, len(chunks), batch_size):
@@ -457,7 +352,7 @@ def index_documents(collection: VectorStore, chunks: list[dict]) -> None:
             embeddings = [embed_text(doc) for doc in documents]
         except RuntimeError as exc:
             print(f"\n[error] Embedding failed: {exc}")
-            raise
+            sys.exit(1)
 
         collection.upsert(
             ids=ids,
@@ -473,7 +368,7 @@ def index_documents(collection: VectorStore, chunks: list[dict]) -> None:
 
 
 def retrieve_chunks(
-    collection: VectorStore, query: str, top_k: int = TOP_K
+    collection: chromadb.Collection, query: str, top_k: int = TOP_K
 ) -> list[dict]:
     """
     Embed the user query and return the top-k most relevant chunks.
@@ -644,7 +539,7 @@ def check_ollama_models() -> bool:
 
 def main() -> None:
     print("=" * 60)
-    print("  Local RAG -- powered by Ollama + a lightweight vector store")
+    print("  Local RAG -- powered by Ollama + ChromaDB")
     print("=" * 60)
 
     # Pre-flight: verify Ollama is up and models exist
@@ -663,12 +558,12 @@ def main() -> None:
         doc_count = collection.count()
         if doc_count > 0:
             print(
-                f"\nNo new documents found. The vector store already holds "
+                f"\nNo new documents found. ChromaDB already holds "
                 f"{doc_count} chunk(s) from previous runs. Using existing index."
             )
         else:
             print(
-                "\nNo documents indexed and the vector store is empty. "
+                "\nNo documents indexed and ChromaDB is empty. "
                 f"Add .txt or .pdf files to '{DATA_DIR}/' and re-run."
             )
 

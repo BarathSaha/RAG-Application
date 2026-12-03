@@ -17,10 +17,11 @@ from flask import Flask, jsonify, render_template, request
 
 # Re-use all RAG logic from app.py
 from app import (
+    CHROMA_DIR,
+    COLLECTION_NAME,
     DATA_DIR,
     EMBED_MODEL,
     GEN_MODEL,
-    IS_VERCEL,
     _chat_compat,
     _strip_think_tags,
     check_ollama_models,
@@ -30,6 +31,9 @@ from app import (
     load_documents,
     retrieve_chunks,
 )
+
+import chromadb
+import ollama as ollama_client
 
 app = Flask(__name__)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
@@ -51,7 +55,7 @@ def _init_rag() -> None:
         _status["message"] = "Checking Ollama models…"
 
     # Retry the model check a few times in case Ollama is still starting up
-    max_attempts = 1 if IS_VERCEL else 10
+    max_attempts = 10
     for attempt in range(1, max_attempts + 1):
         if check_ollama_models():
             break
@@ -129,40 +133,6 @@ def _auto_recover() -> None:
         print("[recovery] Retrying RAG initialisation…")
         _init_rag()
         backoff = min(backoff * 2, 60)
-
-
-# ---------------------------------------------------------------------------
-# Serverless bootstrap
-# ---------------------------------------------------------------------------
-
-def _bootstrap_from_index() -> bool:
-    """Open the (bundled) vector index without contacting Ollama.
-
-    On Vercel the app runs as a serverless function, so the __main__ block
-    below never executes. Seeding readiness from the committed index keeps
-    cold starts fast and avoids re-embedding every document.
-    """
-    global _collection
-    try:
-        collection = get_collection()
-        count = collection.count()
-    except Exception as exc:
-        print(f"[warn] Could not open existing index: {exc}")
-        return False
-
-    if count == 0:
-        return False
-
-    with _lock:
-        _collection = collection
-        _status["ready"] = True
-        _status["chunks"] = count
-        _status["message"] = f"Ready — {count} chunk(s) indexed."
-    return True
-
-
-if IS_VERCEL and not _bootstrap_from_index():
-    print("[info] No bundled index found; trigger /api/reindex after adding documents.")
 
 
 # ---------------------------------------------------------------------------
